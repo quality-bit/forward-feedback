@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workshop Warm-Up</title>
+  <style>
+    :root {
+      --bg:         #F7F5F0;
+      --surface:    #FFFFFF;
+      --border:     #E4E0D8;
+      --text:       #1C1917;
+      --muted:      #78716C;
+      --accent1:    #C2410C;
+      --accent2:    #0369A1;
+      --accent-cur: var(--accent1);
+      --r-card:     16px;
+      --r-btn:      50px;
+      --shadow:     0 2px 12px rgba(0,0,0,.08);
+      --t:          .22s ease;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Two-column shell ── */
+    #shell {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      grid-template-rows: auto 1fr;
+      min-height: 100vh;
+    }
+
+    /* Top bar spans full width */
+    #topbar {
+      grid-column: 1 / -1;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .p-step {
+      flex: 1; height: 4px; max-width: 100px;
+      background: var(--border);
+      border-radius: 99px;
+      transition: background var(--t);
+    }
+    .p-step.active { background: var(--accent-cur); }
+    .p-label { font-size: 13px; color: var(--muted); white-space: nowrap; }
+
+    /* Left column — activity */
+    #left {
+      padding: 32px 28px 56px;
+      max-width: 640px;
+      width: 100%;
+    }
+
+    /* Right column — answers */
+    #right {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      padding: 24px 20px;
+      overflow-y: auto;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .answers-title {
+      font-size: 12px; font-weight: 700;
+      letter-spacing: .07em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+    .results-list {
+      display: flex; flex-direction: column; gap: 10px;
+      overflow-y: auto;
+    }
+
+    /* ── Pages ── */
+    .page { display: none; }
+    .page.visible { display: block; }
+    .page-1-active { --accent-cur: var(--accent1); }
+    .page-2-active { --accent-cur: var(--accent2); }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--surface);
+      border-radius: var(--r-card);
+      padding: 28px 24px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .eyebrow {
+      font-size: 12px; font-weight: 600;
+      letter-spacing: .08em; text-transform: uppercase;
+      color: var(--accent-cur); margin-bottom: 6px;
+    }
+    h1 { font-size: 24px; font-weight: 700; line-height: 1.25; margin-bottom: 8px; }
+    .instruction { font-size: 15px; color: var(--muted); line-height: 1.55; margin-bottom: 22px; }
+
+    /* ── Inline gaps ── */
+    .prompt-label { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+    .sentence {
+      font-size: 20px; font-weight: 500; line-height: 1.8;
+      display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 4px;
+      margin-bottom: 8px;
+    }
+    .gap {
+      display: inline-block;
+      border: none; border-bottom: 2.5px solid var(--accent-cur);
+      background: transparent;
+      font-size: 20px; font-weight: 500; font-family: inherit;
+      color: var(--accent-cur);
+      outline: none; padding: 0 2px 2px;
+      min-width: 80px; width: 120px;
+      transition: border-color var(--t);
+    }
+    .gap::placeholder { color: #D6D2CA; }
+    .example { font-size: 13px; color: var(--muted); font-style: italic; margin-bottom: 4px; }
+
+    /* ── Emoji ── */
+    .emotion-label { font-size: 14px; font-weight: 600; margin: 20px 0 10px; }
+    .emoji-row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .emoji-btn {
+      font-size: 32px;
+      border: 2px solid var(--border); border-radius: 12px;
+      padding: 10px 18px; cursor: pointer; background: var(--surface); line-height: 1;
+      transition: border-color var(--t), transform var(--t), background var(--t);
+    }
+    .emoji-btn:hover { transform: scale(1.08); }
+    .emoji-btn.selected {
+      border-color: var(--accent-cur);
+      background: color-mix(in srgb, var(--accent-cur) 8%, white);
+    }
+
+    /* ── Action row ── */
+    .action-row {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 22px; gap: 12px; flex-wrap: wrap;
+    }
+    .nav-hint { font-size: 12px; color: var(--muted); text-align: right; margin-top: 6px; }
+
+    /* ── Buttons ── */
+    button { cursor: pointer; font-family: inherit; border: none; transition: opacity var(--t), transform var(--t); }
+    button:disabled { opacity: .38; cursor: not-allowed; }
+
+    .btn-submit {
+      background: var(--accent-cur); color: #fff;
+      font-size: 15px; font-weight: 600;
+      padding: 12px 28px; border-radius: var(--r-btn);
+    }
+    .btn-submit:not(:disabled):hover { opacity: .88; transform: translateY(-1px); }
+
+    .btn-nav {
+      width: 48px; height: 48px; border-radius: 50%;
+      border: 1.5px solid var(--border); background: var(--surface);
+      font-size: 22px; display: flex; align-items: center; justify-content: center;
+      box-shadow: var(--shadow);
+    }
+    .btn-nav:not(:disabled):hover { background: var(--bg); transform: scale(1.05); }
+
+    .btn-finish {
+      background: #16A34A; color: #fff;
+      font-size: 15px; font-weight: 600;
+      padding: 12px 28px; border-radius: var(--r-btn);
+    }
+    .btn-finish:not(:disabled):hover { opacity: .88; transform: translateY(-1px); }
+
+    /* ── Response card ── */
+    .response-card {
+      background: var(--bg);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px;
+      display: flex; align-items: flex-start; gap: 10px;
+      animation: slideIn .28s ease;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .r-emoji { font-size: 22px; line-height: 1; flex-shrink: 0; margin-top: 1px; }
+    .r-text  { font-size: 14px; line-height: 1.5; }
+
+    /* ── Insight ── */
+    .insight-card {
+      display: none;
+      border-left: 4px solid var(--accent2);
+      background: color-mix(in srgb, var(--accent2) 6%, white);
+      border-radius: 0 12px 12px 0;
+      padding: 18px 20px; margin-top: 20px;
+      animation: slideIn .35s ease;
+    }
+    .insight-card.visible { display: block; }
+    .insight-title { font-size: 15px; font-weight: 700; color: var(--accent2); margin-bottom: 8px; }
+    .insight-text  { font-size: 14px; line-height: 1.7; }
+
+    /* ── QR generator card ── */
+    .qr-card {
+      background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--r-card);
+      padding: 20px 24px; margin-bottom: 20px;
+      box-shadow: var(--shadow);
+    }
+    .qr-card h2 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .qr-card p  { font-size: 13px; color: var(--muted); margin-bottom: 14px; line-height: 1.5; }
+    .qr-input-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .qr-input-row input {
+      flex: 1; min-width: 200px;
+      border: 1.5px solid var(--border); border-radius: 8px;
+      padding: 9px 12px; font-size: 14px; font-family: inherit;
+      color: var(--text); background: var(--bg); outline: none;
+      transition: border-color var(--t);
+    }
+    .qr-input-row input:focus { border-color: var(--accent1); }
+    .qr-input-row input::placeholder { color: #C5BFB5; }
+    #btn-gen-qr {
+      background: var(--accent1); color: #fff;
+      font-size: 14px; font-weight: 600;
+      padding: 9px 20px; border-radius: var(--r-btn);
+    }
+    #btn-gen-qr:hover { opacity: .88; }
+    #qr-output { margin-top: 18px; display: none; text-align: center; }
+    #qr-output canvas {
+      display: block; margin: 0 auto 10px;
+      border-radius: 8px;
+      image-rendering: pixelated;
+    }
+    #qr-output p { font-size: 12px; color: var(--muted); }
+
+    /* ── Mobile ── */
+    @media (max-width: 700px) {
+      #shell { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr auto; }
+      #topbar { grid-column: 1; }
+      #left  { padding: 20px 16px 32px; max-width: 100%; }
+      #right {
+        position: static; height: auto;
+        border-left: none; border-top: 1px solid var(--border);
+        padding: 20px 16px;
+      }
+      h1 { font-size: 20px; }
+      .sentence { font-size: 17px; }
+      .gap { font-size: 17px; }
+    }
+  </style>
+</head>
+<body>
+<div id="shell" class="page-1-active">
+
+  <!-- Top bar: progress -->
+  <div id="topbar">
+    <div class="p-step active" id="step1"></div>
+    <div class="p-step"        id="step2"></div>
+    <span class="p-label" id="p-label">1 / 2</span>
+  </div>
+
+  <!-- Left: activity -->
+  <div id="left">
+
+    <!-- QR generator -->
+    <div class="qr-card">
+      <h2>Share this activity</h2>
+      <p>Paste your GitHub Pages URL to generate a QR code you can screenshot for your slides.</p>
+      <div class="qr-input-row">
+        <input type="url" id="qr-url-input" placeholder="https://yourname.github.io/workshop/" />
+        <button id="btn-gen-qr" onclick="generateQR()">Generate QR</button>
+      </div>
+      <div id="qr-output">
+        <canvas id="qr-canvas"></canvas>
+        <p>Right-click the QR code and choose "Save image as…" to copy it to your slides.</p>
+      </div>
+    </div>
+
+    <!-- PAGE 1 -->
+    <div class="page visible" id="page-1">
+      <div class="card">
+        <div class="eyebrow">Part 1</div>
+        <h1>Think about a small regret</h1>
+        <p class="instruction">Think about a mistake, missed opportunity, or choice you wish had gone differently.</p>
+
+        <div class="prompt-label">Complete the sentence:</div>
+        <div class="sentence">
+          <span>"I wish I had</span>
+          <input class="gap" id="gap1a" placeholder="…" aria-label="what you wish you had done" oninput="refreshSubmit(1)" />
+          <span>when I</span>
+          <input class="gap" id="gap1b" placeholder="…" aria-label="the situation" oninput="refreshSubmit(1)" />
+          <span>."</span>
+        </div>
+        <div class="example">e.g. "I wish I had started learning English when I was younger."</div>
+
+        <div class="emotion-label">How does that make you feel?</div>
+        <div class="emoji-row" id="er1">
+          <button class="emoji-btn" data-e="😊" onclick="pickEmoji(1,this)" aria-label="happy">😊</button>
+          <button class="emoji-btn" data-e="😥" onclick="pickEmoji(1,this)" aria-label="sad">😥</button>
+          <button class="emoji-btn" data-e="🤩" onclick="pickEmoji(1,this)" aria-label="wow">🤩</button>
+        </div>
+
+        <div class="action-row">
+          <button class="btn-submit" id="sub1" onclick="submit(1)" disabled>Submit →</button>
+          <button class="btn-nav" onclick="goTo(2)" title="Go to Part 2" aria-label="Next page">›</button>
+        </div>
+        <div class="nav-hint">Submit your answer first, then move on.</div>
+      </div>
+    </div>
+
+    <!-- PAGE 2 -->
+    <div class="page" id="page-2">
+      <div class="card">
+        <div class="eyebrow">Part 2</div>
+        <h1>Now think about an exciting future opportunity</h1>
+        <p class="instruction">Think about something you're looking forward to, working toward, or hoping to achieve.</p>
+
+        <div class="prompt-label">Complete the sentence:</div>
+        <div class="sentence">
+          <span>"I'm hoping to</span>
+          <input class="gap" id="gap2" placeholder="…" aria-label="your future hope" oninput="refreshSubmit(2)" style="width:180px" />
+          <span>."</span>
+        </div>
+        <div class="example">e.g. "I'm hoping to reach C1 level in my English."</div>
+
+        <div class="emotion-label">How does that make you feel?</div>
+        <div class="emoji-row" id="er2">
+          <button class="emoji-btn" data-e="🤩" onclick="pickEmoji(2,this)" aria-label="wow">🤩</button>
+          <button class="emoji-btn" data-e="😥" onclick="pickEmoji(2,this)" aria-label="sad">😥</button>
+          <button class="emoji-btn" data-e="😡" onclick="pickEmoji(2,this)" aria-label="frustrated">😡</button>
+        </div>
+
+        <div class="action-row">
+          <button class="btn-nav" onclick="goTo(1)" title="Back to Part 1" aria-label="Previous page">‹</button>
+          <button class="btn-submit" id="sub2" onclick="submit(2)" disabled>Submit →</button>
+          <button class="btn-finish" id="fin" onclick="finish()" disabled>✓ Finish</button>
+        </div>
+      </div>
+
+      <div class="insight-card" id="insight">
+        <div class="insight-title">Notice the shift</div>
+        <div class="insight-text">
+          When we focus only on the past, we often think about what went wrong.<br><br>
+          When we look toward the future, we start thinking about options, choices, and next steps.
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /left -->
+
+  <!-- Right: answers panel (shared across both pages) -->
+  <div id="right">
+    <div class="answers-title">Your answers</div>
+    <div class="results-list" id="answers-list"></div>
+  </div>
+
+</div><!-- /shell -->
+
+<script>
+  /* ── State ── */
+  const S = { emoji: { 1: null, 2: null } };
+
+  /* ── Emoji ── */
+  function pickEmoji(page, btn) {
+    document.querySelectorAll(`#er${page} .emoji-btn`).forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    S.emoji[page] = btn.dataset.e;
+    refreshSubmit(page);
+  }
+
+  /* ── Submit button state ── */
+  function refreshSubmit(page) {
+    let filled;
+    if (page === 1) {
+      const a = document.getElementById('gap1a').value.trim();
+      const b = document.getElementById('gap1b').value.trim();
+      filled = a.length > 0 && b.length > 0;
+    } else {
+      filled = document.getElementById('gap2').value.trim().length > 0;
+    }
+    document.getElementById('sub' + page).disabled = !(filled && S.emoji[page]);
+  }
+
+  /* ── Submit ── */
+  function submit(page) {
+    const emoji = S.emoji[page];
+    let sentence;
+    if (page === 1) {
+      const a = document.getElementById('gap1a').value.trim();
+      const b = document.getElementById('gap1b').value.trim();
+      if (!a || !b || !emoji) return;
+      sentence = `I wish I had ${a} when I ${b}.`;
+    } else {
+      const g = document.getElementById('gap2').value.trim();
+      if (!g || !emoji) return;
+      sentence = `I'm hoping to ${g}.`;
+    }
+
+    // Add to shared answers panel
+    const list = document.getElementById('answers-list');
+    const card = document.createElement('div');
+    card.className = 'response-card';
+    card.innerHTML = `<span class="r-emoji">${emoji}</span><span class="r-text">${esc(sentence)}</span>`;
+    list.prepend(card);
+
+    // Enable finish on page 2
+    if (page === 2) document.getElementById('fin').disabled = false;
+
+    // Reset
+    if (page === 1) {
+      document.getElementById('gap1a').value = '';
+      document.getElementById('gap1b').value = '';
+    } else {
+      document.getElementById('gap2').value = '';
+    }
+    document.querySelectorAll(`#er${page} .emoji-btn`).forEach(b => b.classList.remove('selected'));
+    S.emoji[page] = null;
+    document.getElementById('sub' + page).disabled = true;
+  }
+
+  /* ── Navigation ── */
+  function goTo(page) {
+    document.getElementById('page-1').classList.toggle('visible', page === 1);
+    document.getElementById('page-2').classList.toggle('visible', page === 2);
+    document.getElementById('step1').classList.toggle('active', true);
+    document.getElementById('step2').classList.toggle('active', page === 2);
+    document.getElementById('p-label').textContent = page + ' / 2';
+    document.getElementById('shell').className = `page-${page}-active`;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ── Finish ── */
+  function finish() {
+    const el = document.getElementById('insight');
+    el.classList.add('visible');
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function esc(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  /* ── QR generator ── */
+  function generateQR() {
+    const url = document.getElementById('qr-url-input').value.trim();
+    if (!url) return;
+    try {
+      const mat = qrMatrix(url);
+      if (!mat) { alert('URL too long for QR. Try a URL shortener first.'); return; }
+      const out = document.getElementById('qr-output');
+      const canvas = document.getElementById('qr-canvas');
+      const n = mat.length;
+      // Render at 10px per module for a crisp, large QR
+      const cell = 10;
+      const sz = n * cell;
+      canvas.width = canvas.height = sz;
+      canvas.style.width  = sz + 'px';
+      canvas.style.height = sz + 'px';
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, sz, sz);
+      ctx.fillStyle = '#1C1917';
+      for (let r = 0; r < n; r++)
+        for (let c = 0; c < n; c++)
+          if (mat[r][c]) ctx.fillRect(c*cell, r*cell, cell, cell);
+      out.style.display = 'block';
+    } catch(e) {
+      alert('Could not generate QR. Check the URL and try again.');
+    }
+  }
+
+  // Also trigger on Enter key
+  document.getElementById('qr-url-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') generateQR();
+  });
+
+  /* ── Micro QR encoder (byte mode, ECC L, versions 1-10) ── */
+  function qrMatrix(data) {
+    const bytes = utf8(data);
+    const caps  = [17,32,53,78,106,134,154,192,230,271];
+    let ver = caps.findIndex(c => c >= bytes.length);
+    if (ver < 0) return null;
+    ver++;
+    const sz = ver*4+17;
+    const m  = Array.from({length:sz}, () => new Array(sz).fill(null));
+    finder(m,0,0); finder(m,sz-7,0); finder(m,0,sz-7);
+    hline(m,7,0,8,false); hline(m,7,sz-8,8,false); vline(m,7,0,8,false);
+    hline(m,sz-8,0,8,false); vline(m,sz-8,0,8,false); vline(m,7,sz-8,8,false);
+    m[sz-8][8]=true;
+    for(let i=8;i<sz-8;i++){m[6][i]=m[i][6]=(i%2===0);}
+    if(ver>=2){const ap=alnPos(ver);for(const r of ap)for(const c of ap)if(m[r][c]===null)aln(m,r,c);}
+    reserveFmt(m,sz);
+    const dw=dataWords(bytes,ver), ew=eccWords(dw,ver);
+    placeData(m,[...dw,...ew],sz);
+    const mk=maskM(m,sz);
+    writeFmt(mk,sz);
+    return mk;
+  }
+
+  function utf8(s){const o=[];for(let i=0;i<s.length;i++){let c=s.charCodeAt(i);if(c<0x80)o.push(c);else if(c<0x800){o.push(0xC0|(c>>6));o.push(0x80|(c&63));}else{o.push(0xE0|(c>>12));o.push(0x80|((c>>6)&63));o.push(0x80|(c&63));}}return o;}
+  function bitsOf(arr,v,n){for(let i=n-1;i>=0;i--)arr.push((v>>i)&1);}
+  const CW=[null,19,34,55,80,108,136,156,194,232,274];
+  function dataWords(b,v){const bs=[];bitsOf(bs,4,4);bitsOf(bs,b.length,v<10?8:16);for(const x of b)bitsOf(bs,x,8);const tot=CW[v]*8;for(let i=0;i<4&&bs.length<tot;i++)bs.push(0);while(bs.length%8)bs.push(0);const pad=[0xEC,0x11];let pi=0;while(bs.length<tot)bitsOf(bs,pad[pi++%2],8);const out=[];for(let i=0;i<bs.length;i+=8){let x=0;for(let j=0;j<8;j++)x=(x<<1)|bs[i+j];out.push(x);}return out;}
+  function eccWords(d,v){const tbl=[null,[1,7],[1,10],[1,15],[1,20],[1,26],[2,18],[2,20],[2,24],[2,30],[4,18]];const[nb,ep]=tbl[v]||[2,20];const bs=Math.floor(d.length/nb);const out=[];for(let b=0;b<nb;b++)out.push(...rsdiv(d.slice(b*bs,(b+1)*bs),ep));return out;}
+  function rsdiv(d,n){const g=rsgen(n);let r=[...d,...new Array(n).fill(0)];for(let i=0;i<d.length;i++){const c=r[i];if(c)for(let j=0;j<g.length;j++)r[i+j]^=gmul(g[j],c);}return r.slice(d.length);}
+  function rsgen(n){let g=[1];for(let i=0;i<n;i++)g=pmul(g,[1,gpow(2,i)]);return g;}
+  function pmul(a,b){const o=new Array(a.length+b.length-1).fill(0);for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++)o[i+j]^=gmul(a[i],b[j]);return o;}
+  const EXP=new Array(512),LOG=new Array(256);
+  (()=>{let x=1;for(let i=0;i<255;i++){EXP[i]=x;LOG[x]=i;x=x<128?x*2:(x*2)^0x11D;}for(let i=255;i<512;i++)EXP[i]=EXP[i-255];})();
+  function gmul(a,b){return(!a||!b)?0:EXP[LOG[a]+LOG[b]];}
+  function gpow(x,p){return EXP[(LOG[x]*p)%255];}
+  function finder(m,r,c){for(let dr=0;dr<7;dr++)for(let dc=0;dc<7;dc++)m[r+dr][c+dc]=(dr===0||dr===6||dc===0||dc===6||(dr>=2&&dr<=4&&dc>=2&&dc<=4));}
+  function hline(m,r,c,n,v){for(let i=0;i<n;i++)if(m[r]&&m[r][c+i]===null)m[r][c+i]=v;}
+  function vline(m,r,c,n,v){for(let i=0;i<n;i++)if(m[r+i]&&m[r+i][c]===null)m[r+i][c]=v;}
+  function aln(m,r,c){for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++)if(m[r+dr]&&m[r+dr][c+dc]===null)m[r+dr][c+dc]=(dr===-2||dr===2||dc===-2||dc===2||(dr===0&&dc===0));}
+  function alnPos(v){const t=[null,[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];return t[v]||[6,v*4+10];}
+  function reserveFmt(m,sz){for(let c=0;c<9;c++)if(m[8][c]===null)m[8][c]=false;for(let c=sz-8;c<sz;c++)if(m[8][c]===null)m[8][c]=false;for(let r=0;r<9;r++)if(m[r]&&m[r][8]===null)m[r][8]=false;for(let r=sz-7;r<sz;r++)if(m[r]&&m[r][8]===null)m[r][8]=false;}
+  function placeData(m,words,sz){const bs=[];for(const w of words)bitsOf(bs,w,8);let bi=0;for(let col=sz-1;col>0;col-=2){if(col===6)col--;for(let ro=0;ro<sz;ro++){const row=(col%4===0)?ro:sz-1-ro;for(let dx=0;dx<2;dx++){const c=col-dx;if(m[row][c]===null&&bi<bs.length)m[row][c]=!!bs[bi++];}}}for(let r=0;r<sz;r++)for(let c=0;c<sz;c++)if(m[r][c]===null)m[r][c]=false;}
+  function maskM(m,sz){const cp=m.map(r=>[...r]);for(let r=0;r<sz;r++)for(let c=0;c<sz;c++)if(m[r][c]!==null&&(r+c)%2===0)cp[r][c]=!cp[r][c];return cp;}
+  function writeFmt(m,sz){const f=0b111011111000100,bs=[];for(let i=14;i>=0;i--)bs.push((f>>i)&1);const pos=[...Array(8).keys()].filter(i=>i!==6).concat([8,8,8,8,8,8,8]).map((v,i)=>i<7?[8,v]:[14-i+7,8]);for(let i=0;i<bs.length&&i<pos.length;i++)m[pos[i][0]][pos[i][1]]=!!bs[i];for(let i=0;i<7;i++)m[sz-1-i][8]=!!bs[i];for(let i=0;i<8;i++)m[8][sz-8+i]=!!bs[7+i];}
+</script>
+</body>
+</html>
